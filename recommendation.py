@@ -110,3 +110,102 @@ def recommend_products(product_index, top_n=5):
 print("\nSample recommendations:")
 
 print(recommend_products(0))
+
+
+
+# Collaborative Filtering
+
+print("\nBuilding user-item rating matrix...")
+
+# Keep all ratings for the selected 15,000 products
+ratings = df[
+    df["parent_asin"].isin(products["parent_asin"])
+].copy()
+
+# Create user and product mappings
+user_ids = ratings["user_id"].unique()
+product_ids = products["parent_asin"].tolist()
+
+user_to_index = {
+    user: i for i, user in enumerate(user_ids)
+}
+
+product_to_index = {
+    product: i for i, product in enumerate(product_ids)
+}
+
+# Convert IDs into numerical indices
+user_indices = ratings["user_id"].map(user_to_index)
+product_indices = ratings["parent_asin"].map(product_to_index)
+
+# Create sparse user-item rating matrix
+rating_matrix = csr_matrix(
+    (
+        ratings["rating"].astype(float),
+        (user_indices, product_indices)
+    ),
+    shape=(len(user_ids), len(product_ids))
+)
+
+print("User-item rating matrix created!")
+
+# Calculate sparse user similarities
+print("Calculating user similarities...")
+
+user_similarity = cosine_similarity(
+    rating_matrix,
+    dense_output=False
+)
+
+# Remove self-similarity
+user_similarity.setdiag(0)
+user_similarity.eliminate_zeros()
+
+print("Collaborative Filtering is ready!")
+
+
+# Recommend products using CF
+def recommend_by_cf(user_id, top_n=5):
+
+    if user_id not in user_to_index:
+        return pd.DataFrame()
+
+    user_index = user_to_index[user_id]
+
+    # Get similar users
+    similar_users = user_similarity[user_index]
+
+    # Calculate recommendation scores
+    scores = similar_users @ rating_matrix
+
+    scores = scores.toarray().flatten()
+
+    # Exclude products already rated by the user
+    rated_products = rating_matrix[
+        user_index
+    ].toarray().flatten()
+
+    scores[rated_products > 0] = -1
+
+    # Get products with positive scores
+    valid_indices = np.where(scores > 0)[0]
+
+    top_indices = valid_indices[
+        np.argsort(scores[valid_indices])[::-1][:top_n]
+    ]
+
+    recommendations = products.iloc[top_indices][
+        ["parent_asin", "title"]
+    ].copy()
+
+    recommendations["cf_score"] = scores[top_indices]
+
+    return recommendations
+
+
+# Test Collaborative Filtering
+print("\nSample Collaborative Filtering recommendations:")
+
+sample_user = ratings["user_id"].iloc[0]
+
+print(recommend_by_cf(sample_user))
