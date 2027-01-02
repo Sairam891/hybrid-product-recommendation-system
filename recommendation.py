@@ -2,7 +2,6 @@ import os
 import pandas as pd
 import torch
 from transformers import BertTokenizer, BertModel
-from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 from scipy.sparse import csr_matrix
 from sklearn.metrics.pairwise import cosine_similarity
@@ -113,13 +112,6 @@ def recommend_products(product_index, top_n=5):
     return recommendations
 
 
-# Test recommendation
-print("\nSample recommendations:")
-
-print(recommend_products(0))
-
-
-
 # Collaborative Filtering
 
 print("\nBuilding user-item rating matrix...")
@@ -210,15 +202,6 @@ def recommend_by_cf(user_id, top_n=5):
     return recommendations
 
 
-# Test Collaborative Filtering
-print("\nSample Collaborative Filtering recommendations:")
-
-sample_user = ratings["user_id"].iloc[0]
-
-print(recommend_by_cf(sample_user))
-
-
-
 # Hybrid Recommendation
 
 def recommend_hybrid(user_id, product_index, top_n=5):
@@ -282,15 +265,8 @@ def recommend_hybrid(user_id, product_index, top_n=5):
     return recommendations
 
 
-# Test Hybrid Recommendation
-print("\nSample Hybrid Recommendations:")
-
-sample_user = ratings["user_id"].iloc[0]
-
-print(recommend_hybrid(sample_user, product_index=0))
-
-
 # Gemini API - Product Explanations
+
 def generate_explanation(product_title, user_preferences):
 
     prompt = f"""
@@ -322,3 +298,41 @@ explanation = generate_explanation(
 )
 
 print(explanation)
+
+
+
+def explain_recommendations(recommendations, user_preferences):
+    recommendations = recommendations.copy()
+
+    explanations = []
+
+    for _, row in recommendations.iterrows():
+        explanation = generate_explanation(
+            row["title"],
+            user_preferences
+        )
+
+        explanations.append(explanation)
+
+    recommendations["explanation"] = explanations
+
+    return recommendations
+
+
+
+print("\nTesting Hybrid Recommendations with Gemini:")
+
+sample_user = ratings["user_id"].iloc[0]
+
+hybrid_results = recommend_hybrid(
+    sample_user,
+    product_index=0,
+    top_n=3
+)
+
+final_results = explain_recommendations(
+    hybrid_results,
+    "Electronics and audio products"
+)
+
+print(final_results[["title", "hybrid_score", "explanation"]])
