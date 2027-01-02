@@ -209,3 +209,75 @@ print("\nSample Collaborative Filtering recommendations:")
 sample_user = ratings["user_id"].iloc[0]
 
 print(recommend_by_cf(sample_user))
+
+
+
+# Hybrid Recommendation
+
+def recommend_hybrid(user_id, product_index, top_n=5):
+
+    # Get BERT similarity scores
+    bert_scores = similarity_matrix[product_index].copy()
+
+    # Get CF scores
+    cf_recommendations = recommend_by_cf(
+        user_id,
+        top_n=len(products)
+    )
+
+    # Create a score array for all products
+    cf_scores = np.zeros(len(products))
+
+    if not cf_recommendations.empty:
+
+        for _, row in cf_recommendations.iterrows():
+
+            product_id = row["parent_asin"]
+
+            product_index_cf = product_to_index[product_id]
+
+            cf_scores[product_index_cf] = row["cf_score"]
+
+    # Normalize BERT scores
+    bert_min = bert_scores.min()
+    bert_max = bert_scores.max()
+
+    if bert_max > bert_min:
+        bert_scores = (
+            (bert_scores - bert_min) /
+            (bert_max - bert_min)
+        )
+
+    # Normalize CF scores
+    cf_max = cf_scores.max()
+
+    if cf_max > 0:
+        cf_scores = cf_scores / cf_max
+
+    # Combine both scores
+    hybrid_scores = (
+        0.6 * bert_scores +
+        0.4 * cf_scores
+    )
+
+    # Exclude the input product itself
+    hybrid_scores[product_index] = -1
+
+    # Get top recommendations
+    top_indices = hybrid_scores.argsort()[::-1][:top_n]
+
+    recommendations = products.iloc[top_indices][
+        ["parent_asin", "title"]
+    ].copy()
+
+    recommendations["hybrid_score"] = hybrid_scores[top_indices]
+
+    return recommendations
+
+
+# Test Hybrid Recommendation
+print("\nSample Hybrid Recommendations:")
+
+sample_user = ratings["user_id"].iloc[0]
+
+print(recommend_hybrid(sample_user, product_index=0))
