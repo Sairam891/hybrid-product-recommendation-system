@@ -6,6 +6,13 @@ from sklearn.metrics.pairwise import cosine_similarity
 import numpy as np
 from scipy.sparse import csr_matrix
 from sklearn.metrics.pairwise import cosine_similarity
+from google import genai
+from dotenv import load_dotenv
+
+load_dotenv()
+
+api_key = os.getenv("GEMINI_API_KEY")
+client = genai.Client(api_key=api_key)
 
 os.makedirs("models", exist_ok=True)
 
@@ -281,3 +288,37 @@ print("\nSample Hybrid Recommendations:")
 sample_user = ratings["user_id"].iloc[0]
 
 print(recommend_hybrid(sample_user, product_index=0))
+
+
+# Gemini API - Product Explanations
+def generate_explanation(product_title, user_preferences):
+
+    prompt = f"""
+    You are a product recommendation assistant.
+
+    A user is interested in: {user_preferences}
+
+    Recommended product: {product_title}
+
+    Explain in 2-3 simple sentences why this product
+    might be relevant to the user's interests.
+
+    Do not invent product specifications.
+    """
+
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=prompt
+    )
+
+    return response.text
+
+
+print("\nTesting Gemini API:")
+
+explanation = generate_explanation(
+    "Wireless Bluetooth Headphones",
+    "Electronics and audio products"
+)
+
+print(explanation)
