@@ -1,0 +1,50 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Hybrid Product Recommendation System</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Product Recommendation System</h1>
+
+        <p>Discover products recommended just for you.</p>
+
+        <div class="input-section">
+
+            <label for="user_id">User ID</label>
+            <input type="text" id="user_id" placeholder="Enter your user ID">
+
+            <label for="product_index">Product Index</label>
+            <input type="number" id="product_index" value="0" min="0">
+
+            <label for="preferences">Your Preferences</label>
+            <input type="text" id="preferences"
+                   placeholder="Example: Electronics and audio products">
+
+            <button id="recommendBtn" onclick="getRecommendations()">
+                Get Recommendations
+            </button>
+
+        </div>
+
+        <div id="results">
+            <!-- Recommendations will appear here -->
+        </div>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+
+</html>
