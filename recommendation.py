@@ -290,17 +290,6 @@ def generate_explanation(product_title, user_preferences):
     return response.text
 
 
-print("\nTesting Gemini API:")
-
-explanation = generate_explanation(
-    "Wireless Bluetooth Headphones",
-    "Electronics and audio products"
-)
-
-print(explanation)
-
-
-
 def explain_recommendations(recommendations, user_preferences):
     recommendations = recommendations.copy()
 
@@ -317,22 +306,3 @@ def explain_recommendations(recommendations, user_preferences):
     recommendations["explanation"] = explanations
 
     return recommendations
-
-
-
-print("\nTesting Hybrid Recommendations with Gemini:")
-
-sample_user = ratings["user_id"].iloc[0]
-
-hybrid_results = recommend_hybrid(
-    sample_user,
-    product_index=0,
-    top_n=3
-)
-
-final_results = explain_recommendations(
-    hybrid_results,
-    "Electronics and audio products"
-)
-
-print(final_results[["title", "hybrid_score", "explanation"]])
